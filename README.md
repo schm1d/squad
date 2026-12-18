@@ -1,24 +1,73 @@
-# Squad 0.11.1 — companies of agents, one shared mission
+# Squad 0.12.0
 
-Squad coordinates independent coding agents and local/hosted models through a
-shared task broker, compact artifacts and MCP. Each **company** groups its agents;
-each **agent** chooses an engine and capabilities. The user's mission supplies the
-goal and token allowance. Companies are logical teams, not authenticated tenants.
+Coordinate Claude, Codex, Grok, Agy and local models in one project. Assign a
+task, inspect the evidence and approve the result. Squad keeps the task history,
+worker claims and token budgets in a project-local database.
 
-The existing `run`, `assign`, board and mailbox commands remain available.
-Python 3.10+ on Linux/macOS is required; cooperative file locks use `fcntl`.
+**New in 0.12.0** — The optional [Paperclip dashboard](docs/dashboard.md)
+brings your Squad roster, direct chat, scheduled work and human reviews into a
+browser. The CLI and MCP workflows still run independently.
+
+[Install](#install-and-verify) · [Upgrade](#upgrade-to-0120) · [Dashboard](#operations-dashboard) · [CLI and MCP](#ways-to-coordinate) · [Messaging](#email-whatsapp-and-automatic-agent-setup) · [Changelog](CHANGELOG.md)
+
+## Install and verify
+
+Squad requires **Python 3.10+ on macOS or Linux**. Sign in to the agent CLIs
+you plan to use. Replace the example project path with the folder where the
+agents should work.
+
+```bash
+git clone https://github.com/schm1d/squad.git
+cd squad
+python3 install.py --add-to-path --no-setup-telegram --project "/path/to/your/project"
+~/.local/bin/squad --version
+```
+
+Expect `squad 0.12.0`. Open a new terminal to use `squad` on your PATH.
+The installer creates an isolated environment in `~/.local/share/squad/venv`
+and installs MCP support. Messaging setup is optional.
+
+## Upgrade to 0.12.0
+
+From your existing Squad source checkout on `main`, run the following commands.
+The installer reuses the local environment and preserves project settings.
+
+```bash
+git pull --ff-only
+python3 install.py --add-to-path --no-setup-telegram --project "/path/to/your/project"
+squad --version
+```
 
 ## Operations dashboard
 
-Run `squad dashboard --install` in a trusted project to install and open the
-local [Paperclip](https://github.com/paperclipai/paperclip) dashboard. Later,
-`squad dashboard` starts or reopens the workspace and `squad dashboard --status`
-checks it. The optional installer requires npm.
+The optional dashboard uses [Paperclip](https://github.com/paperclipai/paperclip).
+Its installer needs npm, a few GB of free disk space and an x64 or arm64 machine.
+Run these commands in a trusted project. The browser opens on
+[127.0.0.1:3100](http://127.0.0.1:3100) by default.
 
-View your agent org chart, chat with workers, assign tasks, schedule routines,
-review handoffs and track token usage. Dashboard workers start read-only.
-The [operations guide](docs/dashboard.md) covers approvals, budgets, storage
-and the boundary between Squad workers and native Paperclip adapters.
+```bash
+cd "/path/to/your/project"
+squad dashboard --install
+```
+
+1. Open **Agents** to check the roster. On an empty single-company workspace,
+   Squad discovers installed CLIs for the configured roles. The default roles
+   are Claude for team lead, Codex for implementation, Grok for research and
+   Agy for verification.
+2. Use **Chat** for a question. For a trackable assignment, choose **New task**,
+   select the linked project and agent, then set **Todo**. For example, ask
+   the agent to identify a missing test and cite the relevant source files.
+3. Open **In Review** and inspect the handoff. Move the task to **Done** to
+   accept it in Squad. Use **Routines** for recurring work.
+
+Keep the terminal open while the dashboard runs. From another terminal in the
+same project, use `squad dashboard --status` to check the URL and process IDs.
+Use `squad dashboard` to reopen the board or start it again after stopping it.
+
+Dashboard calls use Squad's read-only worker policy and can incur provider
+charges. Token usage stays unpriced until you configure rates. The
+[operations guide](docs/dashboard.md) covers budgets, storage, retries and
+the differences between Squad workers and native Paperclip agents.
 
 ## Email, WhatsApp and automatic agent setup
 
@@ -39,24 +88,12 @@ with an `@agent` caption or reply context (10 MiB per file). See
 [Telegram files](docs/telegram-files.md) and
 [email and WhatsApp setup, files and limits](docs/email-whatsapp.md).
 
-## Install and verify
+## Installer options and project checks
 
-Clone the repository, then install from its root:
-
-```bash
-git clone https://github.com/schm1d/squad.git
-cd squad
-python3 install.py --add-to-path --project "/path/to/your/project"
-```
-
-The installer creates an isolated environment in `~/.local/share/squad/venv`,
-installs Squad with MCP support, and asks whether to add `squad` to PATH. Choosing
-yes adds a launcher in `~/.local/bin` and an idempotent shell configuration block.
-Bash, Zsh (including `ZDOTDIR`), and Fish are supported. Open a new terminal after
-installation. Re-running the installer upgrades or reinstalls Squad in place.
-Existing Squad launchers created by pip/pipx or pointing at a previous install
-location are backed up and replaced after installation succeeds. The old
-installation's files and your project configuration are preserved.
+`--add-to-path` adds a launcher in `~/.local/bin` and an idempotent shell
+configuration block for Bash, Zsh (including `ZDOTDIR`) or Fish. Omit the flag
+to choose interactively. The installer backs up recognized older launchers
+before replacing them.
 
 The interactive installer also offers Telegram setup. Choose your actual project
 folder, enter missing Telegram group/user IDs, and Squad discovers installed
@@ -125,9 +162,9 @@ Telegram settings are under its `telegram` key. Agents, companies and tasks are 
 The bot token stays in the named environment variable, not the JSON file.
 
 Without `--root`, Squad discovers the nearest enclosing workspace from your
-current directory. An explicit `--root` selects that exact folder. In 0.8.2 the
-option works before or after subcommands, including nested Telegram commands.
-Configure and listen must select the same project:
+current directory. An explicit `--root` selects that exact folder. Place it
+before or after a subcommand, including nested Telegram commands. Use the
+same project for configuration and listening.
 
 ```bash
 squad_project="/path/to/your/project"
@@ -173,9 +210,14 @@ For development and tests:
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[mcp]'
+# Resolve the macOS /var symlink for tests that compare absolute paths.
+export TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
 python -m unittest discover -s tests -v
 python -m squad --version
 ```
+
+Set `SQUAD_TEST_PAPERCLIP=1` to include the [dashboard integration test](docs/dashboard.md#verify)
+after installing its runtime. It uses a disposable instance and a simulated worker.
 
 The core coordinator has no third-party runtime dependency. The `mcp` extra pins
 the official MCP Python SDK maintenance line (`>=1.28,<2`) and JSON Schema
@@ -343,10 +385,11 @@ cannot verify claims, determine authorship, or prove code correctness. Independe
 acceptance remains necessary. Full worker check reports are stored as `quality.json`;
 broker task results retain the report even if the handoff text is compacted.
 
-## Two ways to coordinate
+## Ways to coordinate
 
 | Interface | Purpose |
 |---|---|
+| `squad dashboard` | Manage the roster, chat, schedule work and review durable tasks in the browser |
 | `squad run GOAL --mode council` | Independent parallel assessments followed by synthesis |
 | `squad run GOAL --mode relay --write` | Investigate → plan → build → review → verdict; stop on failure |
 | `squad task` + `squad worker` | Durable missions, company agents, claims, delegation, review and budgets |
@@ -459,10 +502,9 @@ A useful instruction for a participating agent:
 
 ## Give HTTP models MCP tools
 
-Squad can also act as an MCP client. Merge the example fields from
-[`examples/federation.config.json`](examples/federation.config.json) into your
-project's `.squad/config.json`. Outgoing servers can use stdio or Streamable HTTP.
-Select tools separately for each engine:
+Squad can also act as an MCP client over stdio or Streamable HTTP. Select
+tools separately for each engine by merging the following fields into your
+project's `.squad/config.json`.
 
 ```json
 {
@@ -570,9 +612,10 @@ filenames have random suffixes. Read-only council/fanout stages run concurrently
 write dispatches share a single cooperative writer lock per workspace.
 
 Claims carry an expiring lease and a private token. Expired work is marked failed
-on the next claim attempt, charges its reservation, and is **not automatically
-replayed**: inspect effects before `squad review TASK_ID --retry`. At most two
-attempts are allowed. Delegation is capped at depth 4, 8 children per parent and
+during a dashboard sync or the next claim attempt. Squad charges the reservation
+and leaves retries to the operator. Inspect the effects before running
+`squad review TASK_ID --retry`. Squad allows at most two attempts.
+Delegation is capped at depth 4, 8 children per parent and
 64 tasks per mission. These are local Squad tasks, not the MCP experimental Tasks
 protocol.
 
@@ -592,10 +635,11 @@ Independent checkouts and non-Squad processes are outside that lock. No automati
 worktree isolation, merge conflict resolution, cancellation/rollback, or hidden
 vendor-token metering is promised in this release.
 
-Read [`REVIEW.md`](REVIEW.md) for the concrete review and next architectural steps.
+See [the original import notes](REVIEW.md) for the 0.11.1 baseline and the
+[changelog](CHANGELOG.md) for subsequent updates.
 
 
-## Agent-requested Telegram messages and files (0.11.0)
+## Agent-requested Telegram messages and files
 
 Ask any registered agent to send a project file, for example
 `@codex Send Docs/Testing/walking.mp4 here`. Squad stages its bytes and displays

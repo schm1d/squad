@@ -1,3 +1,16 @@
+# 0.12.0
+
+- Add `squad dashboard` to start or reopen a local Paperclip dashboard. Use
+  `--install` for the optional runtime and `--status` to check a running instance.
+- Connect Squad companies and agents to the dashboard. Support direct text
+  chat, human-created tasks and scheduled routines through read-only workers.
+- Mirror CLI tasks without dispatching duplicate work. Verify human approval
+  before accepting a dashboard handoff in the Squad broker.
+- Report available token counts and estimate costs when the operator supplies
+  rates. Keep Squad mission budgets and task leases in effect.
+- Include the bundled writing policy and license in installed packages and
+  load them from the correct resource directory.
+
 # 0.11.1
 
 - Fix false quota failures caused by matching "quota" inside "quotations" in
