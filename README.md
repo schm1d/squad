@@ -8,6 +8,18 @@ goal and token allowance. Companies are logical teams, not authenticated tenants
 The existing `run`, `assign`, board and mailbox commands remain available.
 Python 3.10+ on Linux/macOS is required; cooperative file locks use `fcntl`.
 
+## Operations dashboard
+
+Run `squad dashboard --install` in a trusted project to install and open the
+local [Paperclip](https://github.com/paperclipai/paperclip) dashboard. Later,
+`squad dashboard` starts or reopens the workspace and `squad dashboard --status`
+checks it. The optional installer requires npm.
+
+View your agent org chart, chat with workers, assign tasks, schedule routines,
+review handoffs and track token usage. Dashboard workers start read-only.
+The [operations guide](docs/dashboard.md) covers approvals, budgets, storage
+and the boundary between Squad workers and native Paperclip adapters.
+
 ## Email, WhatsApp and automatic agent setup
 
 Configure once, then chat with aliases such as `@codex`, `@claude` and `@grok`.

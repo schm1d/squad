@@ -32,7 +32,7 @@ def policy(config=None):
 def upstream(name='SKILL.md'):
     if name not in {'SKILL.md', 'eval.md', 'LICENSE'}:
         raise ValueError('Unknown policy document')
-    return files('squad').joinpath('vendor', 'no_ai_slop', name).read_text(encoding='utf-8')
+    return files('squad').joinpath('vendors', 'no_ai_slop', name).read_text(encoding='utf-8')
 
 
 PATTERNS = [

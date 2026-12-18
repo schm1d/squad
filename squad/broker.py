@@ -48,6 +48,9 @@ class Broker:
                     lease_until REAL, claim_token TEXT, result TEXT, created REAL NOT NULL);
                 CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL,
                     entity TEXT NOT NULL, data TEXT NOT NULL, created REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS dashboard_links(
+                    task TEXT PRIMARY KEY REFERENCES tasks(id), issue TEXT NOT NULL UNIQUE,
+                    company TEXT NOT NULL, source TEXT NOT NULL, synced TEXT);
                 CREATE INDEX IF NOT EXISTS tasks_queue ON tasks(state, created);
             ''')
             # Additive migration for existing workspaces. Chat turns share leases
@@ -208,7 +211,7 @@ class Broker:
             db.execute('UPDATE missions SET reserved=reserved-?,used=used+? WHERE id=?', (task['budget'], task['budget'], task['mission']))
             self._event(db, 'task.expired', task['id'])
 
-    def claim(self, agent: str, lease_seconds: int = 960, allow_write: bool = False, kind: str | None = None):
+    def claim(self, agent: str, lease_seconds: int = 960, allow_write: bool = False, kind: str | None = None, *, task_id: str | None = None):
         bounded_int(lease_seconds, 'lease_seconds', 10, 86400)
         with self.db() as db:
             a = db.execute('SELECT * FROM agents WHERE id=?', (agent,)).fetchone()
@@ -217,7 +220,13 @@ class Broker:
             self._expire(db)
             if db.execute("SELECT 1 FROM tasks WHERE assignee=? AND state='running'", (agent,)).fetchone():
                 return None
-            for t in db.execute("SELECT * FROM tasks WHERE state='queued' AND (assignee IS NULL OR assignee=?) ORDER BY created", (agent,)).fetchall():
+            # Paperclip governs its own assignments. Ordinary workers must never
+            # pick up a queued dashboard task after a cancellation or a crash.
+            for t in db.execute("""SELECT * FROM tasks WHERE state='queued'
+                    AND (assignee IS NULL OR assignee=?) AND (? IS NULL OR id=?)
+                    AND (? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM dashboard_links
+                        WHERE task=tasks.id AND source='paperclip')) ORDER BY created""",
+                    (agent, task_id, task_id, task_id)).fetchall():
                 if kind is not None and t['kind'] != kind:
                     continue
                 if t['write_allowed'] and not allow_write:

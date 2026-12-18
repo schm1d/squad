@@ -11,11 +11,11 @@ from .diagnostics import classify
 
 
 def work_once(root: Path, actor: str, allow_write: bool = False, timeout: int | None = None,
-              kind: str | None = None) -> dict:
+              kind: str | None = None, *, task_id: str | None = None) -> dict:
     cfg = store.load_config(root)
     timeout = timeout or int(cfg.get('timeout_seconds', 900))
     broker = Broker(root)
-    row = broker.claim(actor, lease_seconds=timeout + 60, allow_write=allow_write, kind=kind)
+    row = broker.claim(actor, lease_seconds=timeout + 60, allow_write=allow_write, kind=kind, task_id=task_id)
     if row is None:
         return {'idle': True, 'agent': actor}
     artifact = ''
