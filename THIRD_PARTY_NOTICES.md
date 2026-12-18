@@ -5,7 +5,7 @@ Squad bundles the writing rules and evaluation checklist from
 `000650b156983f5159695b441477f4e63b25dc85`.
 
 Copyright (c) 2026 Peter Yang. MIT License. The complete notice and license are
-included in `squad/vendor/no_ai_slop/LICENSE`. The upstream documents are included
+included in `squad/vendors/no_ai_slop/LICENSE`. The upstream documents are included
 unchanged. Squad's compact prompt policy is an adaptation; its handoff validator
 and wording heuristics are Squad additions, not claims made by the upstream project.
 

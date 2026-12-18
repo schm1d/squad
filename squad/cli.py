@@ -36,6 +36,13 @@ def _main(argv: list[str] | None = None) -> int:
     parent.add_argument("--root", type=Path, default=argparse.SUPPRESS)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
+    dashboard = sub.add_parser('dashboard', help='Run the local Paperclip dashboard with Squad workers', parents=[parent])
+    dashboard.add_argument('--install', action='store_true', help='Install the pinned dashboard runtime with npm')
+    dashboard.add_argument('--status', action='store_true', help='Check the local dashboard without starting it')
+    dashboard.add_argument('--no-open', action='store_true', help='Do not launch the browser')
+    dashboard.add_argument('--port', type=int, default=3100)
+    dashboard.add_argument('--no-discover', action='store_true', help='Only use previously registered agents')
+
     p_doctor = sub.add_parser("doctor", help="Check which engines are ready", parents=[parent])
 
     p_init = sub.add_parser("init", help="Create .squad/ + TEAM.md in this repo", parents=[parent])
@@ -255,6 +262,9 @@ def _main(argv: list[str] | None = None) -> int:
     root = selected_root.expanduser().resolve() if selected_root is not None else store.find_root(Path.cwd())
     if not root.is_dir() and args.cmd != 'init':
         raise ValueError(f'Project directory does not exist: {root}')
+    if args.cmd == 'dashboard':
+        from .dashboard import serve
+        return serve(root, args)
     if args.cmd == "doctor":
         return cmd_doctor(root)
     if args.cmd == 'telegram':
