@@ -5,6 +5,12 @@ Squad starts the published Paperclip server and web UI, links each company to it
 organization and provisions the roster as process agents. The process adapter calls
 Squad's existing workers. The command keeps the two stores in sync while it runs.
 
+## Use with Squad Floor
+
+Open Squad Floor for the same project. **Team** in Floor and the **Squad Floor** card in Paperclip show live calls and open tasks. Select an issue to open it. A mirrored CLI task stays under its original worker even when the Paperclip board holds the review.
+
+Choose **Skills → Sync skills** in Floor to publish the shared guides. For a company linked to this project, workers can consult `.squad/floor-skills/<company-id>/INDEX.tsv`. A worker with prompt space gets the index and up to three matching guide paths. Mention a skill such as `$frontend-design` to prioritize it. File access still depends on the selected engine and its permissions. Missing catalogs leave the normal worker prompt unchanged.
+
 ## Start
 
 Install Squad from this checkout. The optional dashboard installer also needs npm

@@ -29,6 +29,32 @@ class DashboardTest(unittest.TestCase):
     def link(self):
         return paperclip.linked_task(self.b, 'builder', self.issue, 'Review source')
 
+    def test_worker_skill_index_is_company_scoped_and_optional(self):
+        from squad.skills import skill_hint
+        from squad.worker import work_once
+        company_id = self.issue['companyId']
+        folder = self.root / '.squad' / 'floor-skills' / company_id
+        skill = folder / 'pool-abc' / 'api-design' / 'SKILL.md'
+        skill.parent.mkdir(parents=True)
+        skill.write_text('Guide content')
+        (folder / 'INDEX.tsv').write_text('pool-abc/api-design/SKILL.md\tAPI design\n'
+                                          '../../secret/SKILL.md\tAPI design\n')
+        self.assertEqual(skill_hint(self.b, 'builder', 'API design'), '')
+        with self.b.db() as db:
+            db.execute('INSERT INTO dashboard_companies VALUES (?,?,NULL,?)', (self.company, company_id, 'TEST'))
+        self.b.create_task('Use $api-design', assignee='builder')
+        result = {'engine': 'fixture', 'ok': True, 'stdout': '{"summary":"Done"}'}
+        with patch('squad.worker.engines.run_engine', return_value=result) as run:
+            work_once(self.root, 'builder')
+        prompt = run.call_args.args[1]
+        self.assertIn(str(skill.relative_to(self.root)), prompt)
+        self.assertIn('INDEX.tsv', prompt)
+        self.assertNotIn('secret', prompt)
+        self.assertNotIn('Guide content', prompt)
+        skill.unlink()
+        skill.symlink_to(self.root / '.squad' / 'config.json')
+        self.assertNotIn('api-design', skill_hint(self.b, 'builder', 'API design'))
+
     def test_heartbeat_replay_and_claim_isolation(self):
         other = self.b.create_task('Earlier task', assignee='builder')
         with ThreadPoolExecutor(max_workers=4) as pool:

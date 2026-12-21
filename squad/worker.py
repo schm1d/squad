@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import context, engines, store, quality
 from .broker import Broker
+from .skills import skill_hint
 from .diagnostics import classify
 
 
@@ -55,6 +56,9 @@ def work_once(root: Path, actor: str, allow_write: bool = False, timeout: int | 
         prompt_limit = min(int(cfg.get('prompt_tokens', 6000)), row['budget'] - row['output_limit'] - 256,
                            int(settings.get('context_tokens', cfg.get('context_tokens', 12000))) - row['output_limit'] - 256)
         prompt = context.packet(required, previous, prompt_limit)
+        hint = skill_hint(broker, actor, row['goal'])
+        if hint and context.estimate_tokens(prompt + '\n' + hint) <= prompt_limit:
+            prompt += '\n' + hint
         (run_dir / 'task.json').write_text(json.dumps({k: v for k, v in row.items() if k != 'claim_token'}, indent=2) + '\n')
         (run_dir / 'prompt.md').write_text(prompt)
         result = engines.run_engine(row['engine'], prompt, cwd=root, write=bool(row['write_allowed']),
